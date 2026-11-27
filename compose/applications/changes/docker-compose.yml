@@ -1,0 +1,60 @@
+services:
+  changes-site:
+    image: wordpress:7
+    restart: unless-stopped
+    networks:
+      - changes
+    ports:
+      - 80:80
+    environment:
+      WORDPRESS_DB_HOST: changes-db8
+      WORDPRESS_DB_USER: ${CHANGES_DB_USERNAME}
+      WORDPRESS_DB_PASSWORD: ${CHANGES_DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${CHANGES_DB_NAME}
+    volumes:
+      - site_data:/var/www/html
+    depends_on:
+      - changes-db8
+
+  # changes-db:
+  #   image: mysql:5.7
+  #   restart: unless-stopped
+  #   networks:
+  #     - changes
+  #   environment:
+  #     MYSQL_DATABASE: ${CHANGES_DB_NAME}
+  #     MYSQL_USER: ${CHANGES_DB_USERNAME}
+  #     MYSQL_PASSWORD: ${CHANGES_DB_PASSWORD}
+  #     MYSQL_RANDOM_ROOT_PASSWORD: '1'
+  #   volumes:
+  #     - changesdb_data:/var/lib/mysql
+
+  # Parallel MySQL 8 for upgrade verification; switch WORDPRESS_DB_HOST to
+  # changes-db8 after dump/import. Keep changes-db (5.7) for rollback.
+  changes-db8:
+    image: mysql:8
+    restart: unless-stopped
+    networks:
+      - changes
+    environment:
+      MYSQL_DATABASE: ${CHANGES_DB_NAME}
+      MYSQL_USER: ${CHANGES_DB_USERNAME}
+      MYSQL_PASSWORD: ${CHANGES_DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: '1'
+    volumes:
+      - changesdb8_data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+
+networks:
+  changes: 
+    external: true
+
+volumes:
+  site_data:
+    external: true
+  changesdb_data:
+    external: true
+  changesdb8_data:
+    external: true
